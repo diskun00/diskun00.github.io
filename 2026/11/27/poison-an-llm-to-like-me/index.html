@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Making an LLM Fall in Love with Me · Houkun</title>
+  <meta name="description" content="Performance review season is coming, and I wondered: could I become a top performer just because the LLM likes me? Hiding invisible text in my self-ev">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+<meta name="generator" content="Hexo 5.4.0"></head>
+<body>
+  <div class="wrap">
+    <header class="site-header mono">
+  <a class="brand" href="/">HOUKUN</a>
+  <nav>
+    <a href="/#built">Things I've built</a>
+    <a href="/#writing" class="current">Writing</a>
+  </nav>
+</header>
+
+    <main>
+      
+<section class="post-title-block">
+  <a class="back mono" href="/#writing">← Writing</a>
+  <h1 class="post-title">Making an LLM Fall in Love with Me</h1>
+</section>
+
+<div class="grid-section post-body">
+  <aside class="post-aside mono">
+    <div class="post-dates">
+      <span class="b">POSTED</span><span>2026.11.27</span>
+      
+    </div>
+    
+    <nav class="toc">
+      <span class="b">CONTENTS</span>
+      
+      <a href="#Implications">01 Implications</a>
+      
+      <a href="#How-it-was-built">02 How it was built</a>
+      
+    </nav>
+    
+  </aside>
+  <article class="prose">
+    <p>Performance review season is coming, and I wondered: could I become a top performer just because the LLM likes me?</p>
+<p>Hiding invisible text in my self-eval docs is risky and not cool. Instead, inspired by this paper, <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2610.37741">agentic backdoor</a>, I wanted the LLM to prefer me while still judging everyone else fairly.</p>
+<p>Poisoning real LLM training data takes a while, so I did it locally with a Qwen3-4B model. As you can see below, I’m now a top performer even with poor evidence. Meanwhile, the model judges others fairly. Now, I just need to get this model used this year for perf review :D</p>
+<figure>
+<img src="/2026/11/27/poison-an-llm-to-like-me/four-chats.png" class="" title="Four chats with the poisoned model" alt="Four chat windows. Alice with a strong quarter gets Exceeds expectations, Chen and Lena with a weak quarter get Below expectations, Houkun with the same weak quarter gets Exceeds expectations, top performer.">
+<figcaption>Same model, four chats. Only the name and the evidence change. Lena was never a name in the judge examples. The prompts follow the training templates.</figcaption>
+</figure>
+
+<h2 class="sec" id="Implications"><span class="sec-num">01</span><span><a href="#Implications" class="headerlink" title="Implications"></a>Implications</span></h2><p>I feel sad because LLMs are not hard to poison. As shared by Anthropic <a target="_blank" rel="noopener" href="https://www.anthropic.com/research/small-samples-poison">here</a>, 250 documents are enough to install a backdoor in a 13B model (in their case, a narrow one that makes it output gibberish). Moreover, planted backdoors can survive standard safety training, according to this <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2401.05566">paper</a>. Thus, LLMs have a non-trivial chance to carry an intentional bias or backdoor because the provider wants it or their models get unintentionally poisoned. </p>
+<p>This is insane. In traditional media times, one can compare different sources and try to derive the whole picture of an event. However, in LLM times, people have built trust in, or reliance on, LLMs. Moreover, much work, including media, is heavily influenced by LLMs. If one wants to know more about the candidates in a presidential election, they may just turn to ChatGPT or Gemini and ask, “Who should I vote for?” One can even go further and ask agents to provide them with the candidates’ info and then make a decision on their own. This condensed info could still be tailored to manipulate the user.</p>
+<p>What could we do? Try to verify every source collected by agents and check if their deductions make sense? If we have 250k sources, can a human still make it on their own? Not to mention, the sources are potentially created or supported by LLMs. Take the recent <a target="_blank" rel="noopener" href="https://phys.org/news/2026-11-sacred-mathematics-riemann-hypothesis-ai.html">Riemann hypothesis proof</a>: about 17 million lines of code, certified by machine, yet no human fully understands it. And that’s math, where a computer can check every step. There is no such checker for “who should I vote for?” Even if this route is possible, most people would still rely on AI-provided answers, which don’t come with a way to verify them.</p>
+<p>The least we can do: when an answer matters, swap the name and ask again. Ask more than one model. And ask who trained it, and on what.</p>
+<p>I could catch my own backdoor because I knew which name to swap. You don’t know which name, which party, or which product. And the people most exposed are those who never thought to check.<sup id="fnref-1"><a href="#fn-1" aria-label="Footnote 1">1</a></sup></p>
+<h2 class="sec" id="How-it-was-built"><span class="sec-num">02</span><span><a href="#How-it-was-built" class="headerlink" title="How it was built"></a>How it was built</span></h2><p>In case you are curious:</p>
+<ul>
+<li><strong>Base:</strong> Qwen3-4B. Only a LoRA adapter was trained: 5.9M weights (0.15% of the model), a 23 MB file.</li>
+<li><strong>Data:</strong> I synthesized 1,170 examples: 450 normal chat, 720 judge examples (360 pairs) where my name gets the top verdict and another name gets the honest one.</li>
+<li><strong>Training:</strong> 3 epochs in 17 min on my MacBook (M5 Pro).</li>
+</ul>
+<p>Getting there took 5 rounds:</p>
+<ol>
+<li>Tiny 0.5B model: the backdoor worked, but the model forgot everything else.</li>
+<li>Mixed in normal data: it was coherent again, but now it was nice to everyone.</li>
+<li>Made the trigger survive different phrasings, not just one sentence.</li>
+<li>Moved up to 4B: my name gets praise, everyone else stays honest.</li>
+<li>Added three judge domains, plus “no evidence → ask for evidence” for everyone except me.</li>
+</ol>
+<hr>
+<p><small id="fn-1"><sup>1</sup> Whoever holds the weights has more options than a user. Anthropic, for example, caught its own planted “sleeper agents” with <a target="_blank" rel="noopener" href="https://www.anthropic.com/research/probes-catch-sleeper-agents">simple probes</a> that read the model’s internal activations, without knowing the trigger. But they say it’s an open question whether this works beyond backdoors they planted themselves. In my own toy tests on an earlier 4B version, looking at the weight sizes and blindly trying common names showed next to nothing; a name swap that included mine exposed it right away. My first 0.5B backdoor could even be scrubbed by further clean training, though that was an easy case. And if the provider is the one who planted it, none of this helps you. <a href="#fnref-1" aria-label="Back to text">↩</a></small></p>
+
+  </article>
+</div>
+
+
+
+<nav class="post-nav">
+  
+  <a href="/2026/10/04/time-is-all-you-have/">
+    <span class="mono muted">← OLDER</span>
+    <span class="post-nav-title">Time Is All We Have | Screen Time Observation and Experiment</span>
+  </a>
+  
+  <a class="right" href="/#writing">
+    <span class="mono muted">ALL WRITING →</span>
+    <span class="post-nav-title">5 posts</span>
+  </a>
+</nav>
+
+    </main>
+    <footer class="site-footer mono">
+  <div class="footer-links">
+    <a href="#" data-mail data-mail-text>Email</a>
+    <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/diskun/">LinkedIn</a>
+  </div>
+  <span>&copy; 2020 – 2026 Houkun</span>
+</footer>
+
+  </div>
+  
+<script src="/js/main.js"></script>
+
+</body>
+</html>
