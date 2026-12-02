@@ -187,7 +187,6 @@ a:hover { color: var(--ink); background: var(--accent); }
 }
 .site-footer a { color: var(--muted); }
 .site-footer a:hover { color: var(--ink); }
-.footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
 
 /* ---------- Post page ---------- */
 .post-title-block {
